@@ -1,26 +1,35 @@
-"""Catálogo local de indicadores (código → nombre), que crece con scripts/discover.py.
-
-La API del BCCR no tiene endpoint de catálogo, así que los códigos se descubren sondeando
-y se guardan en data/catalog.json. Solo se anotan los que la API confirmó.
-"""
+"""Catálogo local de indicadores y cuadros (generado por scripts/build_catalog.py desde los Excel del BCCR)."""
 
 from __future__ import annotations
 
 import json
+from functools import cache
 from pathlib import Path
 
-CATALOG_PATH = Path(__file__).resolve().parents[2] / "data" / "catalog.json"
+DATA = Path(__file__).resolve().parents[2] / "data"
 
 
-def load(path: Path = CATALOG_PATH) -> dict[str, str]:
+@cache
+def indicadores() -> dict[str, dict]:
+    return _load("indicadores.json")
+
+
+@cache
+def cuadros() -> dict[str, dict]:
+    return _load("cuadros.json")
+
+
+def _load(name: str) -> dict:
+    path = DATA / name
     return json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
 
 
-def save(catalog: dict[str, str], path: Path = CATALOG_PATH) -> None:
-    ordered = dict(sorted(catalog.items(), key=lambda kv: int(kv[0])))
-    path.write_text(json.dumps(ordered, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
-
-
-def search(catalog: dict[str, str], text: str) -> dict[str, str]:
+def search(items: dict[str, dict], text: str, fields: tuple[str, ...], limit: int = 100) -> dict[str, dict]:
     needle = text.lower()
-    return {c: n for c, n in catalog.items() if needle in n.lower()}
+    out = {}
+    for code, item in items.items():
+        if needle in " ".join(str(item.get(f, "")) for f in fields).lower():
+            out[code] = item
+            if len(out) >= limit:
+                break
+    return out
