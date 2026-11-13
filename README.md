@@ -1,20 +1,35 @@
 # bccr-indicadores
 
-Cliente async y API REST para **cualquier indicador económico del BCCR** (tipo de cambio de entidades financieras incluido).
+Async client and REST API for **any economic indicator of the Central Bank of Costa Rica (BCCR)**, including the exchange rate of each financial institution.
+
+> Spanish version: [README.es.md](README.es.md)
 
 ```bash
-cp .env.example .env            # poner BCCR_TOKEN (sitio de Indicadores → Mi Perfil → Generar token)
+cp .env.example .env            # set BCCR_TOKEN (Indicators site → My Profile → Generate token)
 uv run uvicorn bccr_indicadores.api:app
-uv run python scripts/build_catalog.py   # regenera el catálogo desde data/raw/*.xlsx
+uv run python scripts/download_raw.py    # downloads the official Excel files to data/raw/
+uv run python scripts/build_catalog.py   # rebuilds the catalog from data/raw/*.xlsx
 ```
 
-| Endpoint | Qué devuelve |
+| Endpoint | What it returns |
 |---|---|
-| `GET /entidades?ordenar=nombre\|compra\|venta\|diferencial` | Compra/venta de ventanilla por entidad (cuadro 1015) |
-| `GET /indicadores/{codigo}?desde=&hasta=&ultimo=` | Serie de cualquier indicador |
-| `GET /indicadores/{codigo}/metadata` | Periodicidad, unidad, primer y último dato |
-| `GET /cuadros/{cuadro}` | Todas las series de un cuadro en una petición |
-| `GET /catalogo/indicadores?q=` · `/catalogo/cuadros?q=` | Búsqueda en ~11 mil indicadores y ~775 cuadros |
+| `GET /entidades?ordenar=nombre\|compra\|venta\|diferencial` | Over-the-counter buy/sell rates per institution (table 1015) |
+| `GET /indicadores/{codigo}?desde=&hasta=&ultimo=` | Time series of any indicator |
+| `GET /indicadores/{codigo}/metadata` | Frequency, unit, first and last data point |
+| `GET /cuadros/{cuadro}` | All series of a table in a single request |
+| `GET /cuadros/{cuadro}/metadata` | Metadata of every indicator in the table |
+| `GET /preferencias/carpetas/{carpeta}[/metadata]` | Series / metadata of a MisPreferencias folder (the token owner's) |
+| `GET /suscripcion?correo=` | Validates the subscription (`Usuario/ValideSuscripcion`, a POST at the BCCR) |
+| `GET /catalogo/indicadores?q=` · `/catalogo/cuadros?q=` | Search across ~11,000 indicators and ~775 tables |
 
-Basado en el *Estándar electrónico SDDE 2025* del BCCR. El catálogo sale de los Excel oficiales
-(`indicadoresEconomicos/descargar` y `cuadro/descargar`). Cliente con espaciado entre peticiones y reintento ante 429.
+Based on the BCCR's *SDDE 2025 electronic standard*. The catalog is built from the official Excel files (`indicadoresEconomicos/descargar` and `cuadro/descargar`). The client spaces out requests and retries on HTTP 429.
+
+## Development
+
+```bash
+uv sync
+uv run pytest
+uv run ruff check
+```
+
+Continuous integration runs ruff and pytest on every push and pull request, and a secret scan with gitleaks.
