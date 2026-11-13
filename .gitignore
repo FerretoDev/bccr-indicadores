@@ -3,3 +3,22 @@ __pycache__/
 .env
 .pytest_cache/
 .ruff_cache/
+
+# AI assistant / agent configuration (local only)
+.gemini/
+.agents/
+.agent/
+.claude/
+.cursor/
+.windsurf/
+.codex/
+.continue/
+.roo/
+.clinerules
+.aider*
+.cursorrules
+.windsurfrules
+CLAUDE.md
+AGENTS.md
+GEMINI.md
+.github/copilot-instructions.md
